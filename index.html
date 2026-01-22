@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calibrazione Eye Tracking</title>
+<style>
+body { 
+    margin:0; 
+    font-family: Arial; 
+    text-align:center; 
+    color:white; 
+    overflow:hidden; 
+    background:black; 
+}
+
+#eye-dot { 
+    position:fixed; 
+    width:15px; 
+    height:15px; 
+    background:red; 
+    border-radius:50%; 
+    pointer-events:none; 
+    display:none; 
+    z-index:9999; 
+}
+
+#calib-dot { 
+    position:fixed; 
+    width:25px; 
+    height:25px; 
+    background:dodgerblue; 
+    border-radius:50%; 
+}
+
+#text { 
+    position:fixed; 
+    top:10px; 
+    width:100%; 
+    font-size:24px; 
+}
+</style>
+</head>
+<body>
+
+<h2 id="text">Segui il pallino blu con gli occhi</h2>
+<div id="calib-dot"></div>
+<div id="eye-dot"></div>
+
+<script>
+// Carica WebGazer
+const script = document.createElement('script');
+script.src="https://webgazer.cs.brown.edu/webgazer.js";
+script.onload = () => { startEyeTracking(); };
+document.head.appendChild(script);
+
+function startEyeTracking() {
+    const eyeDot = document.getElementById("eye-dot");
+    const calibDot = document.getElementById("calib-dot");
+    const text = document.getElementById("text");
+    let t = 0;
+
+    // Inizializza WebGazer
+    webgazer.setTracker("clmtrackr")
+            .setRegression("ridge")
+            .applyKalmanFilter(true)
+            .begin();
+
+    // Mostra webcam per debug (opzionale)
+    webgazer.showVideo(true); 
+    webgazer.showFaceOverlay(true); 
+    webgazer.showFaceFeedbackBox(true);
+    webgazer.clearData();
+
+    // Pallino blu in movimento (calibrazione)
+    const calibInterval = setInterval(() => {
+        const x = window.innerWidth/2 + Math.cos(t)*250;
+        const y = window.innerHeight/2 + Math.sin(t*0.7)*200;
+        calibDot.style.left = x + "px";
+        calibDot.style.top = y + "px";
+        webgazer.recordScreenPosition(x, y, "move");
+        t += 0.03; // muove lentamente per registrare meglio
+    }, 30);
+
+    // Dopo 40 secondi termina calibrazione
+    setTimeout(()=>{
+        clearInterval(calibInterval);
+        calibDot.style.display = "none";
+        eyeDot.style.display = "block";
+        text.innerText = "Pallino rosso segue lo sguardo!";
+
+        // Pallino rosso segue lo sguardo
+        webgazer.setGazeListener((data)=>{
+            if(!data) return;
+            if(data.x<=0||data.y<=0) return;
+            eyeDot.style.left = data.x + "px";
+            eyeDot.style.top = data.y + "px";
+        });
+    },40000); // calibrazione più lunga
+}
+</script>
+
+</body>
+</html>
